@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我們的專屬私廚餐廳</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            text-align: center;
+        }
+        h1, h2 { color: #ff6b81; }
+        .terminal-text {
+            text-align: left;
+            min-height: 80px;
+            white-space: pre-line;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+        /* 🎨 優化後的輸入框樣式，確保100%可以點擊且看得見字 */
+        input[type="password"] {
+            width: 85%;
+            padding: 14px;
+            margin: 15px 0;
+            border-radius: 25px;
+            border: 2px solid #ff6b81; /* 改成粉紅邊框更明顯 */
+            background-color: #000000 !important; /* 強制純黑底 */
+            color: #ffffff !important; /* 強制純白字 */
+            font-size: 1.2rem;
+            text-align: center;
+            outline: none;
+            display: inline-block;
+            -webkit-appearance: none; /* 防止手機瀏覽器套用預設樣式 */
+        }
+        button {
+            background: linear-gradient(45deg, #ff4757, #ff6b81);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 8px;
+            width: 85%;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
+        }
+        button:active { transform: scale(0.95); }
+        .menu-box { display: none; }
+        .hidden { display: none; }
+        .error { color: #ff4757; font-size: 0.9rem; margin-top: 5px; }
+        .section-title {
+            color: #ffa502;
+            font-weight: bold;
+            margin-top: 15px;
+            text-align: left;
+            padding-left: 10px;
+        }
+        .next-step-btn {
+            background: linear-gradient(45deg, #2ed573, #7bed9f) !important;
+            box-shadow: 0 4px 15px rgba(46, 213, 115, 0.3) !important;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="auth-stage">
+        <h2>✨ 專屬私廚餐廳 ✨</h2>
+        <hr style="border-color: #333; margin: 15px 0;">
+        <div id="auth-text" class="terminal-text"></div>
+        <div id="login-form" class="hidden">
+            <input type="password" id="pwd-input" placeholder="請輸入交往紀念日">
+            <button onclick="checkPassword()">確認驗證</button>
+            <div id="error-msg" class="error"></div>
+        </div>
+    </div>
+
+    <div id="menu-stage" class="menu-box">
+        <h2>🍽️ 今日推薦互動菜單</h2>
+        <hr style="border-color: #333; margin: 15px 0;">
+        <div id="menu-text" class="terminal-text">請選擇您想享用的下一道料理...</div>
+        
+        <div id="menu-options">
+            <div id="salad-section">
+                <div class="section-title">【 前菜 】</div>
+                <button onclick="selectMenu('salad')">🥗 前菜：【心動南瓜湯】</button>
+            </div>
+            
+            <div id="main-section" class="hidden">
+                <div class="section-title">【 經典主餐（三選一） 】</div>
+                <button onclick="selectMenu('main1')" style="background: linear-gradient(45deg, #ffa502, #ff7f50);">🥩 主餐 A：【金沙培根義大利麵】</button>
+                <button onclick="selectMenu('main2')" style="background: linear-gradient(45deg, #ffa502, #ff7f50);">🍲 主餐 B：【焗紅醬雞胸燉飯】</button>
+                <button onclick="selectMenu('main3')" style="background: linear-gradient(45deg, #ffa502, #ff7f50);">🍝 主餐 C：【奶油嫩肩雞肉義大利麵】</button>
+            </div>
+        </div>
+
+        <div id="dynamic-next" class="hidden">
+            <button id="next-action-btn" class="next-step-btn" onclick="nextStep()"></button>
+        </div>
+    </div>
+
+    <div id="propose-stage" class="menu-box">
+        <h2>💝 隱藏主菜：相伴一生</h2>
+        <hr style="border-color: #333; margin: 15px 0;">
+        <div id="propose-text" class="terminal-text"></div>
+        <div id="propose-options" class="hidden">
+            <button onclick="sayYes()" style="background: linear-gradient(45deg, #2ed573, #7bed9f);">❤️ 我願意！一千個願意！</button>
+            <button onclick="sayNo()">我要考慮一下...😏</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 💡 密碼！
+    const CORRECT_PASSWORD = "20180702"; 
+
+    let currentProgress = "salad"; 
+
+    // 打字機效果函數
+    function typeWriter(elementId, text, speed = 25, callback = null) { // 稍微調快速度減少等待
+        let i = 0;
+        let element = document.getElementById(elementId);
+        element.innerHTML = "";
+        function type() {
+            if (i < text.length) {
+                element.innerHTML += text.charAt(i);
+                i++;
+                setTimeout(type, speed);
+            } else if (callback) {
+                callback();
+            }
+        }
+        type();
+    }
+
+    // 初始化：播放開場白
+    window.onload = function() {
+        typeWriter("auth-text", "歡迎光臨，我們專屬的私廚餐廳。\n\n今天主廚只為您一人服務。在點餐前，請輸入今天專屬的限定通關密碼：", 30, function() {
+            // 字跑完後，100% 秀出輸入表單
+            document.getElementById("login-form").classList.remove("hidden");
+        });
+    };
+
+    // 驗證密碼
+    function checkPassword() {
+        let input = document.getElementById("pwd-input").value;
+        if (input === CORRECT_PASSWORD) {
+            document.getElementById("login-form").classList.add("hidden");
+            typeWriter("auth-text", "🔓 驗證成功！\n正在為您解鎖今日特製菜單...", 30, function() {
+                setTimeout(function() {
+                    document.getElementById("auth-stage").style.display = "none";
+                    document.getElementById("menu-stage").style.display = "block";
+                }, 1000);
+            });
+        } else {
+            document.getElementById("error-msg").innerHTML = "❌ 密碼錯誤...（按錯妳老公可是會生氣喔，再想一次！）";
+        }
+    }
+
+    // 菜單選擇
+    function selectMenu(choice) {
+        document.getElementById("menu-options").classList.add("hidden");
+        
+        if (choice === 'salad') {
+            currentProgress = "main"; 
+            typeWriter("menu-text", "🥗【心動南瓜湯】\n\n那一天你走進了我的生命，謝謝你成為了我的幾分之幾~", 25, function() {
+                document.getElementById("next-action-btn").innerText = "👉 品嚐今日精選主餐";
+                document.getElementById("dynamic-next").classList.remove("hidden");
+            });
+        } else if (choice === 'main1') {
+            currentProgress = "propose"; 
+            typeWriter("menu-text", "🥩【主餐 A：金沙培根義大利麵】\n\n是你成為我的盔甲，抵抗所有千軍萬馬~", 25, function() {
+                showProposeBtn();
+            });
+        } else if (choice === 'main2') {
+            currentProgress = "propose";
+            typeWriter("menu-text", "🍲【主餐 B：焗紅醬雞胸燉飯】\n\n思念是一種病，那我是重症病號!", 25, function() {
+                showProposeBtn();
+            });
+        } else if (choice === 'main3') {
+            currentProgress = "propose";
+            typeWriter("menu-text", "🍝【主餐 C：奶油嫩肩雞肉義大利麵】\n\n以後別做朋友做我的初戀，緊緊的擁抱在每一個夏天~", 25, function() {
+                showProposeBtn();
+            });
+        }
+    }
+
+    function showProposeBtn() {
+        document.getElementById("next-action-btn").innerText = "🎂 享用主廚推薦奢華甜點";
+        document.getElementById("dynamic-next").classList.remove("hidden");
+    }
+
+    function nextStep() {
+        document.getElementById("dynamic-next").classList.add("hidden");
+        
+        if (currentProgress === "main") {
+            document.getElementById("salad-section").classList.add("hidden");
+            document.getElementById("main-section").classList.remove("hidden");
+            document.getElementById("menu-options").classList.remove("hidden");
+            document.getElementById("menu-text").innerHTML = "請在下方挑選一道您今日想享用的經典主餐 (三選一)：";
+        } else if (currentProgress === "propose") {
+            document.getElementById("menu-stage").style.display = "none";
+            document.getElementById("propose-stage").style.display = "block";
+            startPropose();
+        }
+    }
+
+    // 進入求婚
+    function startPropose() {
+        let text = "謝謝你點了這道經典主餐。這不只是一晚的晚餐，而是一輩子的承諾。\n\n不論是熱戀時的蜜意、日常裡的溫暖陪伴，還是尚未實現的未來藍圖，我都只想和妳一起經歷。\n\n過去的日子裡因為有你，我的世界才變得完整。\n未來的藍圖裡，我希望每一頁都有你的身影。\n\n寶貝，你願意嫁給我，成為我人生裡唯一的 女主角嗎？ ✨";
+        typeWriter("propose-text", text, 40, function() {
+            document.getElementById("propose-options").classList.remove("hidden");
+        });
+    }
+
+    // 答應求婚
+    function sayYes() {
+        document.getElementById("propose-options").innerHTML = "";
+        typeWriter("propose-text", "🎈🎈🎈 我愛你!! 🎈🎈🎈\n\n答應我後！往後生活我會用盡全力讓你幸福！", 40);
+    }
+
+    // 拒絕求婚
+    function sayNo() {
+        typeWriter("propose-text", "⚠️ 警告：偵測到非預期答案！\n\n請重新做出「正確」的決定：", 30);
+    }
+</script>
+
+</body>
+</html>
